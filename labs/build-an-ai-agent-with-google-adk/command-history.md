@@ -134,3 +134,27 @@ Blogger | TEXT 10111 chars
 state: blog_outline=3597 chars, blog_post=12580 chars ("# Mastering Python Asyncio for High-Performance Backend Concurrency")
 ```
 Deployed agent verified working on Cloud Run with `gemini-3.5-flash` via Vertex AI.
+
+## Phase: Cleanup
+
+18. Removed the deployed resources and the IAM bindings added by setup:
+```powershell
+./infra/cleanup.ps1 -ProjectId [REDACTED_PROJECT_ID] -RemoveIamBindings
+```
+```text
+Deleted service [bloggeragent].
+Deleted repository [cloud-run-source-deploy].
+Updated IAM policy for project [REDACTED_PROJECT_ID].  (removed roles/cloudbuild.builds.builder)
+Updated IAM policy for project [REDACTED_PROJECT_ID].  (removed roles/aiplatform.user)
+```
+
+19. The codelab's cleanup misses the auto-created source staging bucket `gs://run-sources-[REDACTED_PROJECT_ID]-us-east1`. Deleted it with `gcloud storage rm --recursive` and added that step to `infra\cleanup.ps1`. Verified the project has no Cloud Run services, Artifact Registry repos, or buckets left. Enabled APIs were left on; they cost nothing when unused.
+
+20. Unlinked billing to restore the project's pre-lab state:
+```text
+billingEnabled now: False
+```
+
+21. Stopped the local `adk web` server (port 8000 no longer listening) and deleted temp logs.
+
+22. Credential cleanup: the pre-lab snapshot had 0 credentialed gcloud accounts. Revoked only the single account added by this lab's `gcloud auth login`. After revoking: 0 accounts, active configuration still `default`, and no ADC file present (ADC was never created).
