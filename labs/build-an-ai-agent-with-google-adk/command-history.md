@@ -86,3 +86,51 @@ LLM requests: 7   (root 3 + planner 2 + writer 2: each loop exited after one pas
 state: blog_outline=2296 chars, blog_post=6069 chars (full article starting "## Why Developers Should Use Docker for Local Database Setup")
 ```
 Remaining quirk: because `exit_loop` skips summarization, the tool results and `validation_result` are empty; the article lives in session state (`blog_post`), not in the chat reply.
+
+## Phase: Cloud Run deployment
+
+11. Found that `adk deploy cloud_run` runs `shutil.copytree` on the whole agent folder. Deploying `bloggeragent\` directly would ship `.env` (API key, plus a `MODEL` override that ADK loads with `override=True`) and `.venv` in the image. Wrote `infra\setup.ps1`, `infra\deploy.ps1` (stages only `agent.py`, `__init__.py`, `requirements.txt` in a temp folder), and `infra\cleanup.ps1`. All take `-ProjectId`; none change the active gcloud configuration.
+
+12. Logged in with `gcloud auth login` (user-completed browser flow). Before login, no credentialed accounts existed. After login, one personal-looking account was active.
+
+13. No accessible project had billing enabled. With the user's approval, linked the open credit billing account to the chosen project:
+```powershell
+gcloud billing projects link [REDACTED_PROJECT_ID] --billing-account [REDACTED_BILLING_ACCOUNT]
+```
+```text
+billingEnabled: True
+```
+
+14. Ran project setup (APIs + IAM roles for the default compute service account):
+```powershell
+./infra/setup.ps1 -ProjectId [REDACTED_PROJECT_ID]
+```
+```text
+Operation "operations/[REDACTED_OPERATION_ID]" finished successfully.
+Updated IAM policy for project [REDACTED_PROJECT_ID].  (roles/cloudbuild.builds.builder)
+Updated IAM policy for project [REDACTED_PROJECT_ID].  (roles/aiplatform.user)
+```
+
+15. First `./infra/deploy.ps1` attempt failed after creating the `cloud-run-source-deploy` Artifact Registry repo, before any Cloud Build ran (exit code 1; the detailed error was filtered out of the captured output). Likely IAM/API propagation right after setup, but this is unverified. The retry succeeded:
+```text
+Uploading sources...done
+Building Container...done
+Service [bloggeragent] revision [bloggeragent-00001-[REDACTED]] has been deployed and is serving 100 percent of traffic.
+Service URL: https://[REDACTED_SERVICE_URL]
+```
+
+16. Smoke test: `/dev-ui/` returned 200 and `/list-apps` returned `bloggeragent`, but `/run` returned 500. Cloud Run error logs showed:
+```text
+google.genai.errors.ClientError: 403 PERMISSION_DENIED ... aiplatform.googleapis.com ... SERVICE_DISABLED
+```
+The codelab's API list omits Vertex AI, which the service needs because it runs with `GOOGLE_GENAI_USE_VERTEXAI=TRUE`. Added `aiplatform.googleapis.com` to `infra\setup.ps1` and re-ran it (idempotent), then waited about 60s.
+
+17. Re-ran the end-to-end test against the deployed service (topic: Python asyncio for backend concurrency):
+```text
+elapsed: 63s
+Blogger | CALL RobustBlogPlanner -> RESP   (called twice; empty tool result likely made the root retry)
+Blogger | CALL RobustBlogWriter  -> RESP
+Blogger | TEXT 10111 chars
+state: blog_outline=3597 chars, blog_post=12580 chars ("# Mastering Python Asyncio for High-Performance Backend Concurrency")
+```
+Deployed agent verified working on Cloud Run with `gemini-3.5-flash` via Vertex AI.
