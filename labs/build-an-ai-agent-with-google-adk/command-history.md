@@ -46,3 +46,43 @@ Found root_agent in bloggeragent.agent
 15:30:15 Client disconnected. Aborting agent run ... Root node Blogger was cancelled.
 ```
 The test was interrupted by the user before the planner/writer finished; end-to-end output not yet observed.
+
+7. Inspected the interrupted session via `GET /apps/bloggeragent/users/u1/sessions/[REDACTED_SESSION_ID]`. Only the root agent's first turn completed; it correctly called the planner tool. This call explains the output tokens shown in AI Studio usage:
+```text
+Blogger | CALL RobustBlogPlanner args={"request":"Why developers should use Docker for local database setups"}
+usage: promptTokenCount=193 candidatesTokenCount=24 thoughtsTokenCount=105 totalTokenCount=322
+state: {}  (no outline/post produced yet)
+```
+
+8. Timed a trivial "Reply with the word ok." request per model with a temporary `google-genai` probe script (deleted afterwards):
+```text
+gemini-flash-latest:      199.4s  out=1 thoughts=71
+gemini-2.5-flash:         404 NOT_FOUND - no longer available to new users
+gemini-3.8-flash:          97.6s  out=1 thoughts=68
+gemini-3.5-flash:          21.5s  out=1 thoughts=85
+gemini-flash-lite-latest:   1.2s  out=1 thoughts=None
+```
+Conclusion: the latency is model-side (thinking Flash models were very slow for this key at test time), not ADK, network, or the agent code.
+
+9. Set `MODEL=gemini-flash-lite-latest` in `bloggeragent\.env` (user choice; key line left untouched), restarted `adk web`, and reran the test topic through `/run`:
+```text
+elapsed: 36s
+Blogger | CALL RobustBlogPlanner -> RESP
+Blogger | CALL RobustBlogWriter  -> RESP {"result":"ok"}
+Blogger | TEXT (3 alternate titles + 2 tweet hooks)
+state: blog_outline=3011 chars, validation_result="ok"
+blog_post: "Acknowledged! Let me know if there's anything else you need."
+LLM requests in run: 15
+```
+Bug: 15 calls = root 3 + planner loop 3x2 + writer loop 3x2, so both loops always ran to `max_iterations`. ADK's `LoopAgent` only exits early when a sub-agent escalates; the checkers just replied "ok" as text. On extra iterations the writer replied "Acknowledged!", overwriting the article in `blog_post`.
+
+10. Fix (deviation from the codelab code): added ADK's built-in `exit_loop` tool to `OutlineValidationChecker` and `BlogPostValidationChecker` and told them to call it when validation passes. Restarted and reran:
+```text
+elapsed: 23s
+Blogger | CALL RobustBlogPlanner -> RESP {"result":""}
+Blogger | CALL RobustBlogWriter  -> RESP {"result":""}
+Blogger | TEXT 735 chars (titles + hooks)
+LLM requests: 7   (root 3 + planner 2 + writer 2: each loop exited after one pass)
+state: blog_outline=2296 chars, blog_post=6069 chars (full article starting "## Why Developers Should Use Docker for Local Database Setup")
+```
+Remaining quirk: because `exit_loop` skips summarization, the tool results and `validation_result` are empty; the article lives in session state (`blog_post`), not in the chat reply.

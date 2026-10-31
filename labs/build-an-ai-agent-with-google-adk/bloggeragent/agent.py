@@ -5,7 +5,7 @@ import datetime
 
 from dotenv import load_dotenv
 from google.adk.agents import Agent, LoopAgent
-from google.adk.tools import agent_tool
+from google.adk.tools import agent_tool, exit_loop
 
 # env config
 load_dotenv()
@@ -38,9 +38,11 @@ class OutlineValidationChecker(Agent):
             model=MODEL,
             description="Validates that the outline is usable.",
             instruction="""
-Check the outline in state `blog_outline`. If it has a title, intro, 4–6 sections, and a conclusion, respond exactly "ok".
+Check the outline in state `blog_outline`. If it has a title, intro, 4–6 sections, and a conclusion, call the `exit_loop` tool, then respond exactly "ok".
 Otherwise respond exactly "retry" and list missing pieces.
 """,
+            # LoopAgent only stops early when a sub-agent escalates; exit_loop does that.
+            tools=[exit_loop],
             output_key="validation_result",
         )
 
@@ -79,8 +81,10 @@ class BlogPostValidationChecker(Agent):
             description="Validates the final post.",
             instruction="""
 Check `blog_post` for: intro, clear sections matching the outline, conclusion, and technical clarity.
-If passes, respond "ok". Else respond "retry" with the specific fixes.
+If passes, call the `exit_loop` tool, then respond "ok". Else respond "retry" with the specific fixes.
 """,
+            # LoopAgent only stops early when a sub-agent escalates; exit_loop does that.
+            tools=[exit_loop],
             output_key="validation_result",
         )
 
