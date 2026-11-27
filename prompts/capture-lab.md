@@ -36,14 +36,23 @@ title: "<lab title>"
 source_url: "<URL if known>"
 completed_on: "<date if known, otherwise blank>"
 record_status: draft # draft | reviewed
-progress_status: <not-started|in-progress|partial|completed|not-verified>
+progress_status: <not-started|in-progress|partial|majority-completed|completed|not-verified>
 evidence_summary: <observed|reported|inferred|unverified>
+record_type: <lab|project>
+milestones: []
 tags:
   topic: []
   skill: []
   service: []
   context: []
+evidence_ranks:
+  topic: {}
+  skill: {}
+  service: {}
+  context: {}
 ---
+
+For each tag with a meaningful evidence recommendation, add its `exposure`, `applied`, or `integrated` rank under `evidence_ranks` in the matching group. Omit uncertain or unsupported ranks. These are record-level judgments, not permanent claims of mastery. Use `record_type: project` for independent projects and `milestones` only for notable events worth highlighting.
 
 # Summary
 

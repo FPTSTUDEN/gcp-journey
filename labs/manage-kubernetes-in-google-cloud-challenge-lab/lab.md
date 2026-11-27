@@ -6,6 +6,8 @@ completed_on: ""
 record_status: draft # draft | reviewed
 progress_status: majority-completed # not-started | in-progress | partial | majority-completed | completed | not-verified
 evidence_summary: observed # observed | reported | inferred | unverified
+record_type: lab
+milestones: []
 tags:
   topic:
     - containers
@@ -24,6 +26,16 @@ tags:
   context:
     - cluster-management
     - incident-response
+evidence_ranks:
+  topic:
+    observability: integrated
+  skill:
+    deployment: applied
+    monitoring: applied
+    troubleshooting: integrated
+  service:
+    gke: applied
+  context: {}
 ---
 
 # Summary

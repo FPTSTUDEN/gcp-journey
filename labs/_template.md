@@ -4,13 +4,16 @@ title: "Lab title"
 source_url: ""
 completed_on: ""
 record_status: draft # draft | reviewed
-progress_status: not-verified # not-started | in-progress | partial | completed | not-verified
+progress_status: not-verified # not-started | in-progress | partial | majority-completed | completed | not-verified
 evidence_summary: unverified # observed | reported | inferred | unverified
+record_type: lab # lab | project
+milestones: []
 tags:
   topic: []
   skill: []
   service: []
   context: []
+evidence_ranks: {}
 ---
 
 # Summary

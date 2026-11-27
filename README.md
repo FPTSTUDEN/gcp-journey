@@ -34,6 +34,10 @@ AI should be ambitious in analysis and transparent about recommendations, assump
 
 The Gemini assistant inside Skills Boost may not have access to repository files. Paste the capture prompt there and copy the result into the repo. `GEMINI.md` and `.gemini/skills/` are for compatible repository workflows such as Gemini CLI.
 
+## Progress views
+
+Generate searchable tag analytics, a topic/skill-by-context matrix, a capability map, and a milestone timeline with `python scripts/generate_progress_views.py`. The generated indexes are under [`catalog/`](catalog); lab Markdown remains the source of truth. Rank recommendations and record counts are not measures of permanent mastery. See [`scripts/README.md`](scripts/README.md) for details.
+
 ## Keep it lightweight
 
 Start with Markdown. Add scripts or elaborate scoring only when repeated use shows a real need.
