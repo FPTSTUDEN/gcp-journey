@@ -1,0 +1,30 @@
+{
+  "name": "protected-customer-data-aspect",
+  "type": "RECORD",
+  "recordFields": [
+    {
+      "name": "raw-data-flag",
+      "type": "ENUM",
+      "enumValues": [
+        { "name": "Yes", "index": 1 },
+        { "name": "No", "index": 2 }
+      ],
+      "annotations": {
+        "displayName": "Raw Data Flag"
+      },
+      "index": 1
+    },
+    {
+      "name": "protected-contact-information-flag",
+      "type": "ENUM",
+      "enumValues": [
+        { "name": "Yes", "index": 1 },
+        { "name": "No", "index": 2 }
+      ],
+      "annotations": {
+        "displayName": "Protected Contact Information Flag"
+      },
+      "index": 2
+    }
+  ]
+}
